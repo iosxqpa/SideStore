@@ -9,3 +9,6 @@
 	url = https://github.com/SideStore/SideSign
 	branch = main
 
+[submodule "Dependencies/AnisetteKit"]
+	path = Dependencies/AnisetteKit
+	url = https://github.com/mahee96/AnisetteKit.git
