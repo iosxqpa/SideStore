@@ -104,3 +104,4 @@ tmp
 
 scratch*.sh
 *.sh
+!/build.sh
