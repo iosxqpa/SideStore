@@ -64,7 +64,7 @@ error: "peer closed connection without sending TLS close_notify" })
 - bash、git、curl、unzip、zip、python3、setsid（util-linux）。`llvm-objcopy` 用 kxbuild 自带工具链里的，PATH 里有也可以。
 
 ```bash
-git clone --recursive <本仓库地址> SideStore-heartbeat
+git clone --recursive -b heartbeat https://github.com/iosxqpa/SideStore SideStore-heartbeat
 cd SideStore-heartbeat
 ./build.sh
 ```
@@ -138,7 +138,7 @@ This is the official SideStore nightly `0.7.0-20261027.1507+cd260851` with one f
 Only the main executable is built from source, with [kxbuild](https://kxbuild.net) on Linux (no Mac, unsigned). `build.sh` swaps it into the official ipa of the same commit and checks that the executable is the only file that differs; the bundle ID stays `com.SideStore.SideStore`.
 
 ```bash
-git clone --recursive <this repo> SideStore-heartbeat && cd SideStore-heartbeat
+git clone --recursive -b heartbeat https://github.com/iosxqpa/SideStore SideStore-heartbeat && cd SideStore-heartbeat
 ./build.sh          # -> build/SideStore-heartbeat.ipa
 ```
 
