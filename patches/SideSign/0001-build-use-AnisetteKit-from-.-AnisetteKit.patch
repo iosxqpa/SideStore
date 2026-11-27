@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Fri, 27 Nov 2026 16:58:23 +0800
+Subject: [PATCH] build: use AnisetteKit from ../AnisetteKit
+
+AnisetteKit's manifest picks the Unicorn dependency with
+#if canImport(Darwin), which tests the machine running the manifest,
+not the build target. On a non-Mac host building for iOS it links a
+system libunicorn instead of downloading the iOS xcframework. Point
+SideSign at a local copy whose manifest is fixed; the copy is pinned
+to the same revision as Package.resolved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Package.swift | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Package.swift b/Package.swift
+index 89695b6..f3fcba8 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -35,7 +35,7 @@ let package = Package(
+         .package(url: "https://github.com/mahee96/CodeSignKit.git",   branch: "main"),
+         .package(url: "https://github.com/mahee96/GSACryptoKit.git",  branch: "main"),
+         .package(url: "https://github.com/SideStore/libdeflate",      branch: "master"),
+-        .package(url: "https://github.com/mahee96/AnisetteKit.git",   branch: "main"),
++        .package(path: "../AnisetteKit"),
+ 
+ //        .package(name: "CodeSignKit",  path: "../../local/CodeSignKit"),
+ //        .package(name: "GSACryptoKit", path: "../../local/GSACryptoKit"),

@@ -1,0 +1,115 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Fri, 27 Nov 2026 16:58:23 +0800
+Subject: [PATCH 1/2] idevice: keep a lockdown heartbeat session on iOS 16 and
+ earlier
+
+Over the network, iOS 16 closes lockdown services (misagent, AFC,
+installation_proxy, mobile_image_mounter) about 0.1 s after they start
+unless the host keeps a com.apple.mobile.heartbeat session, which shows
+up as "peer closed connection without sending TLS close_notify",
+BrokenPipe or ConnectionReset when refreshing or installing apps.
+
+Before any lockdown service call, start a heartbeat thread if none is
+running: connect to the heartbeat service and answer every Marco with a
+Polo. Wait up to 8 s for the first Polo, then continue either way. The
+session is kept for 60 s after the last service call.
+
+Related upstream: SideStore/SideStore#1406, #1466.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ DeviceGateway/idevice/IdeviceGateway.swift | 76 ++++++++++++++++++++++
+ 1 file changed, 76 insertions(+)
+
+diff --git a/DeviceGateway/idevice/IdeviceGateway.swift b/DeviceGateway/idevice/IdeviceGateway.swift
+index e9310d0..cca3323 100644
+--- a/DeviceGateway/idevice/IdeviceGateway.swift
++++ b/DeviceGateway/idevice/IdeviceGateway.swift
+@@ -632,10 +632,86 @@ public final class IdeviceGateway: BaseDeviceGateway, DeviceGatewayAPI, @uncheck
+         if pairingFileType == .rppairing {
+             return try performWithService(connect: connectRP, cleanup: cleanup, serviceName: serviceName, action: action)
+         } else {
++            if serviceName != "heartbeat" { holdLockdownHeartbeat() }
+             return try performWithTcpService(connect: connectLockdown, cleanup: cleanup, serviceName: serviceName, action: action)
+         }
+     }
+ 
++    // iOS 16 and earlier close lockdown services reached over the network (misagent, AFC, ...) unless the host keeps
++    // a heartbeat session. One session is kept for a minute after the last service call.
++    private let heartbeatCondition = NSCondition()
++    private nonisolated(unsafe) var heartbeatRunning = false
++    private nonisolated(unsafe) var heartbeatReady = false
++    private nonisolated(unsafe) var heartbeatDeadline = Date.distantPast
++
++    private func holdLockdownHeartbeat() {
++        let condition = self.heartbeatCondition
++        condition.lock()
++        defer { condition.unlock() }
++
++        self.heartbeatDeadline = Date().addingTimeInterval(60)
++        if !self.heartbeatRunning {
++            self.heartbeatRunning = true
++            self.heartbeatReady = false
++            let thread = Thread { self.runLockdownHeartbeat() }
++            thread.name = "minimuxer.lockdown-heartbeat"
++            thread.stackSize = 4 * 1024 * 1024
++            thread.start()
++        }
++
++        let limit = Date().addingTimeInterval(8)
++        while self.heartbeatRunning && !self.heartbeatReady {
++            if !condition.wait(until: limit) { break }
++        }
++        debugLog("[IdeviceGateway] lockdown heartbeat ready: \(self.heartbeatReady)")
++    }
++
++    private func runLockdownHeartbeat() {
++        let condition = self.heartbeatCondition
++        defer {
++            condition.lock()
++            self.heartbeatRunning = false
++            self.heartbeatReady = false
++            condition.broadcast()
++            condition.unlock()
++            debugLog("[IdeviceGateway] lockdown heartbeat stopped")
++        }
++        do {
++            try performWithTcpService(connect: heartbeat_connect, cleanup: heartbeat_client_free, serviceName: "heartbeat") { client in
++                var timeout: UInt64 = 15
++                while true {
++                    condition.lock()
++                    let expired = Date() >= self.heartbeatDeadline
++                    condition.unlock()
++                    if expired { return }
++
++                    var requested: UInt64 = 0
++                    if let error = heartbeat_get_marco(client, timeout, &requested) {
++                        debugLog("[IdeviceGateway] lockdown heartbeat marco failed: \(getErrorMessage(from: error))")
++                        safeFreeError(error)
++                        return
++                    }
++                    if let error = heartbeat_send_polo(client) {
++                        debugLog("[IdeviceGateway] lockdown heartbeat polo failed: \(getErrorMessage(from: error))")
++                        safeFreeError(error)
++                        return
++                    }
++                    timeout = min(requested + 5, 60)
++
++                    condition.lock()
++                    if !self.heartbeatReady {
++                        self.heartbeatReady = true
++                        debugLog("[IdeviceGateway] lockdown heartbeat established, interval: \(requested)")
++                    }
++                    condition.broadcast()
++                    condition.unlock()
++                }
++            }
++        } catch {
++            debugLog("[IdeviceGateway] lockdown heartbeat connect failed: \(error)")
++        }
++    }
++
+     private func syncFetchUDID() throws -> String {
+         debugLog("[IdeviceGateway] fetchUDID() started, mode = .\(pairingFileType)")
+         try verifyInitialized()

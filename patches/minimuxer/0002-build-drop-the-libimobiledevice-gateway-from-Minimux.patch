@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Fri, 27 Nov 2026 16:58:23 +0800
+Subject: [PATCH 2/2] build: drop the libimobiledevice gateway from Minimuxer
+
+libimobiledevice.a and libidevice_ffi.a define the same 132 C symbols
+(idevice_new, afc_*, lockdownd_*, misagent_*, ...). ld64.lld rejects
+the duplicates, so link only the idevice gateway. Selecting the
+libimobiledevice backend in settings now also uses IdeviceGateway.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Package.swift              | 1 -
+ Sources/MinimuxerApi.swift | 3 +--
+ 2 files changed, 1 insertion(+), 3 deletions(-)
+
+diff --git a/Package.swift b/Package.swift
+index 9d2057d..b520606 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -40,7 +40,6 @@ let package = Package(
+                 .product(name: "MinimuxerCommon", package: "Common"),
+                 .product(name: "DeviceGatewayAPI", package: "DeviceGateway"),
+                 .product(name: "IdeviceGateway", package: "DeviceGateway"),
+-                .product(name: "LibimobiledeviceGateway", package: "DeviceGateway"),
+                 "EMProxy",
+                 .product(name: "ZIPFoundation", package: "ZIPFoundation")
+             ],
+diff --git a/Sources/MinimuxerApi.swift b/Sources/MinimuxerApi.swift
+index 419b667..0a849b2 100644
+--- a/Sources/MinimuxerApi.swift
++++ b/Sources/MinimuxerApi.swift
+@@ -12,7 +12,6 @@ import Network
+ public import MinimuxerCommon
+ public import DeviceGatewayAPI
+ import IdeviceGateway
+-import LibimobiledeviceGateway
+ 
+ public enum MinimuxerComponent: String {
+     case heartbeat
+@@ -241,7 +240,7 @@ public final class Minimuxer: MinimuxerFacade, @unchecked Sendable {
+     private static func makeGateway(for backend: GatewayBackend) -> any DeviceGatewayAPI {
+         switch backend {
+             case .libimobiledevice:
+-                return LibimobiledeviceGateway()
++                return IdeviceGateway()
+             case .idevice:
+                 return IdeviceGateway()
+         }

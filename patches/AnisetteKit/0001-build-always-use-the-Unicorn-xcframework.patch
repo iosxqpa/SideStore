@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Fri, 27 Nov 2026 16:58:55 +0800
+Subject: [PATCH] build: always use the Unicorn xcframework
+
+#if canImport(Darwin) is evaluated on the machine that runs the
+manifest. On Linux or Windows building for iOS it is false, so the
+package links a system libunicorn (unicorn/unicorn.h not found) instead
+of downloading the iOS Unicorn.xcframework. This package is only
+built for iOS here, so take the xcframework branch unconditionally.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Package.swift | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Package.swift b/Package.swift
+index a28fba2..704f593 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -9,7 +9,7 @@
+ 
+ import PackageDescription
+ 
+-#if canImport(Darwin)
++#if true
+ let unicornBinaryTargets: [Target] = [
+     .binaryTarget(
+         name: "Unicorn",
