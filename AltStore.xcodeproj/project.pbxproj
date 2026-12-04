@@ -54,6 +54,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
+				BF989177250AABF4002ACF50 /* AltWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -91,13 +92,6 @@
 			);
 			target = BF58047A246A28F7008AE704 /* SideBackup */;
 		};
-		A8EEC36C2F4B0D8700F2436E /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Intents/ViewApp.intentdefinition,
-			);
-			target = BFD247692284B9A500981D42 /* SideStore */;
-		};
 		A8EEC3CA2F4B0EFC00F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -116,20 +110,6 @@
 		A8EEC8CB2F4B146B00F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Model/AltStore.xcdatamodeld,
-				Intents/Legacy/Intents.intentdefinition,
-				"Core/Model/Migrations/Mapping Models/AltStore10ToAltStore11.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore11ToAltStore17.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore11ToAltStore17_1.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore17ToAltStore17_1.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore2ToAltStore3.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore3ToAltStore4.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore4ToAltStore5.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore5ToAltStore6.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore6ToAltStore7.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore8ToAltStore9.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStore9ToAltStore10.xcmappingmodel",
-				"Core/Model/Migrations/Mapping Models/AltStoreToAltStore2.xcmappingmodel",
 				Info.plist,
 				Resources/ReleaseEntitlements.plist,
 			);
@@ -240,7 +220,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A8EEC3482F4B0D8600F2436D /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A8EEC36C2F4B0D8700F2436E /* PBXFileSystemSynchronizedBuildFileExceptionSet */, A8EEC36B2F4B0D8700F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, A82BE360304AAF490055C3DE /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Shared; sourceTree = "<group>"; };
+		A8EEC3482F4B0D8600F2436D /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A8EEC36B2F4B0D8700F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, A82BE360304AAF490055C3DE /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Shared; sourceTree = "<group>"; };
 		A8EEC3B92F4B0EFC00F2436D /* AltWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A8EEC3CA2F4B0EFC00F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = AltWidget; sourceTree = "<group>"; };
 		A8EEC3D92F4B0FC800F2436D /* SideBackup */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A8EEC3E22F4B0FC800F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SideBackup; sourceTree = "<group>"; };
 		A8EEC71D2F4B10D900F2436D /* xcconfigs */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = xcconfigs; sourceTree = "<group>"; };
@@ -380,6 +360,7 @@
 			);
 			dependencies = (
 				0ED4AEC92E6DDB2A0039E2C0 /* PBXTargetDependency */,
+				BF989176250AABF4002ACF50 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A8EEC3482F4B0D8600F2436D /* Shared */,

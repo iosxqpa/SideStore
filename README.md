@@ -45,9 +45,6 @@ error: "peer closed connection without sending TLS close_notify" })
 
 | 文件 | 改了什么 | 为什么 |
 |---|---|---|
-| `AltStore.xcodeproj/project.pbxproj` | SideStore target 不编 Core Data 模型、12 个映射模型、两个 `.intentdefinition` | kxbuild 不一定带 `momc`、`mapc`、`intentbuilderc`；这些编译结果直接用官方 ipa 里的 |
-| `AltStore/Intents/GeneratedIntents.swift`（新增） | 手写 `intentbuilderc` 本该生成的 Intent 类 | 同上，代码里用到了这些类 |
-| `AltStore.xcodeproj/project.pbxproj` | 不编译、不嵌入小组件 `AltWidgetExtension` | 小组件也要编 `.intentdefinition`；用官方 ipa 里的 |
 | `patches/minimuxer/0002-…` | Minimuxer 去掉 `libimobiledevice` 后端 | 它和默认的 `idevice` 后端有 132 个同名 C 符号，`ld64.lld` 报重复符号 |
 | `.gitmodules`、`Dependencies/AnisetteKit`（新增子模块） | AnisetteKit 改成子模块，版本和 `Package.resolved` 锁定的 `db8b410` 一样 | 要改它的清单，见下一行 |
 | `patches/AnisetteKit/0001-…` | 清单里 `#if canImport(Darwin)` 改成 `#if true` | 清单在编译用的电脑上运行，判断的是电脑而不是目标平台；在 Linux 上给 iPhone 编译时会去链接系统的 `libunicorn`（`unicorn/unicorn.h` 找不到），而不是下载 iOS 版 Unicorn |
@@ -60,7 +57,7 @@ error: "peer closed connection without sending TLS close_notify" })
 
 需要：
 
-- [kxbuild](https://kxbuild.net)，已激活授权（`kxbuild license status`）。同一个授权同时只能跑一个 `kxbuild build`。
+- [kxbuild](https://kxbuild.net)，带 `momc`、`mapc`、`intentbuilderc` 的版本，已激活授权（`kxbuild license status`）。同一个授权同时只能跑一个 `kxbuild build`。
 - bash、git、curl、unzip、zip、python3、setsid（util-linux）。`llvm-objcopy` 用 kxbuild 自带工具链里的，PATH 里有也可以。
 
 ```bash
@@ -120,7 +117,6 @@ installProvisioningProfile() misagent_install succeeded
 ## 已知限制
 
 - **只验证过续签 SideStore 自己**（iPhone X，iOS 16.7）。用这个版本装别的 App、续签别的 App 还没有试过。
-- 主程序里少了 `intentbuilderc` 生成的两个类（`AppResolutionResult`、`ViewAppIntentResponse`），**小组件和 Siri / 快捷指令的配置可能不正常**，没有试过。
 - 设置里的后端（Settings → User Customizations）**不要切到 `libimobiledevice`**：这个后端编译时去掉了，选它实际用的还是 `idevice`。
 - 和官方主程序相比，还少了 swift-crypto、ZIPFoundation 的 4 个资源定位类；对应的资源 bundle 在官方 ipa 里还在。
 - 产物不签名，主程序换过后官方 ipa 里原来的签名也失效了，要由 iloader 之类的工具重新签名才能装。
@@ -144,8 +140,8 @@ git clone --recursive -b heartbeat https://github.com/iosxqpa/SideStore SideStor
 
 Install it with [iloader](https://github.com/nab138/iloader) → **Import IPA**; everything else is the same as the official setup.
 
-- The feature is `patches/minimuxer/0001-*.patch`. The other changes only make the executable build without a Mac: models, mapping models, `.intentdefinition` files and the widget are left out of the build (their compiled versions come from the official ipa) with hand-written Intent classes in `AltStore/Intents/GeneratedIntents.swift`; the libimobiledevice backend is removed (duplicate symbols with idevice); AnisetteKit becomes a submodule whose manifest always uses the iOS Unicorn xcframework (its `#if canImport(Darwin)` checks the build host, not the target).
+- The feature is `patches/minimuxer/0001-*.patch`. The other changes only make the executable build without a Mac: the libimobiledevice backend is removed (duplicate symbols with idevice); AnisetteKit becomes a submodule whose manifest always uses the iOS Unicorn xcframework (its `#if canImport(Darwin)` checks the build host, not the target).
 - Submodules stay on their upstream commits; `build.sh` applies `patches/` to them.
 - The `nightly` release download is overwritten by newer nightlies. If the sha256 no longer matches, obtain the `0.7.0-20261027.1507+cd260851` ipa yourself and pass `OFFICIAL_IPA=/path/to/SideStore.ipa`.
-- Known limitations: only refreshing SideStore itself has been tested (iOS 16.7). Widgets and Siri/Shortcuts configuration may not work (two generated Intent classes are missing). Do not switch the backend to `libimobiledevice` in settings; it is compiled out and falls back to `idevice`.
+- Known limitations: only refreshing SideStore itself has been tested (iOS 16.7). Do not switch the backend to `libimobiledevice` in settings; it is compiled out and falls back to `idevice`.
 - License: AGPL-3.0, like upstream. If you distribute the ipa, provide this repository as its source.
