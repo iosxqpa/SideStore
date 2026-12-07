@@ -317,6 +317,11 @@ class MyAppsViewController: UICollectionViewController
         return !installedApp.isSideloaded
     }
     
+    @objc func showAppIDs()
+    {
+        self.performSegue(withIdentifier: "showAppIDs", sender: nil)
+    }
+
     @IBAction func unwindToMyAppsViewController(_ segue: UIStoryboardSegue)
     {
     }
@@ -2016,6 +2021,7 @@ extension MyAppsViewController
             
         case .activeApps, .inactiveApps:
             let footerView = collectionView.dequeueReusableSupplementaryView(ofKind: UICollectionView.elementKindSectionFooter, withReuseIdentifier: "InstalledAppsFooter", for: indexPath) as! InstalledAppsCollectionFooterView
+            footerView.button.addTarget(self, action: #selector(MyAppsViewController.showAppIDs), for: .primaryActionTriggered)
             
             guard let team = self.activeTeam else { return footerView }
             switch team.type

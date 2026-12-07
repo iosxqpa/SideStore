@@ -599,10 +599,7 @@
                                 </constraints>
                                 <connections>
                                     <outlet property="bannerView" destination="mos-e4-dQ7" id="z01-3x-alE"/>
-                                    <segue destination="0V6-N4-hTO" kind="show" identifier="showApp" id="cnd-KK-o60">
-                                        <segue key="commit" inheritsFrom="parent" id="YdR-Ct-SlK"/>
-                                        <segue key="preview" inheritsFrom="commit" id="GSg-SY-gai"/>
-                                    </segue>
+                                    <segue destination="0V6-N4-hTO" kind="show" identifier="showApp" id="cnd-KK-o60"/>
                                 </connections>
                             </collectionViewCell>
                             <collectionViewCell opaque="NO" multipleTouchEnabled="YES" contentMode="center" reuseIdentifier="NoUpdatesCell" id="h0f-XI-UA5" customClass="NoUpdatesCollectionViewCell" customModule="SideStore" customModuleProvider="target">
@@ -692,9 +689,6 @@
                                             <rect key="frame" x="0.0" y="20.5" width="97" height="32"/>
                                             <fontDescription key="fontDescription" type="system" pointSize="16"/>
                                             <state key="normal" title="View App IDs"/>
-                                            <connections>
-                                                <segue destination="IXk-qg-mFJ" kind="presentation" identifier="showAppIDs" id="yZB-Fh-cTL"/>
-                                            </connections>
                                         </button>
                                     </subviews>
                                 </stackView>
@@ -723,6 +717,7 @@
                     </navigationItem>
                     <connections>
                         <segue destination="0V6-N4-hTO" kind="show" identifier="showUpdate" id="dzt-2e-VM9"/>
+                        <segue destination="IXk-qg-mFJ" kind="presentation" identifier="showAppIDs" id="yZB-Fh-cTL"/>
                     </connections>
                 </collectionViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="kiO-UO-esV" userLabel="First Responder" sceneMemberID="firstResponder"/>
