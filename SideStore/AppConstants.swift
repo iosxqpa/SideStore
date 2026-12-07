@@ -96,7 +96,10 @@ public enum AppConstants {
 
         public enum Servers {
             public static let defaultSource        = "https://servers.sidestore.io/servers.json"
-            public static let defaultServerURL     = "https://ani.sidestore.io"
+            public static let defaultServerURL     = "https://mac-ani.jkcoxson.com"
+            // Servers backed by macOS ADI ("kind": 2 in servers.json). Apple answers HTTP 401 to the Android ADI
+            // used by the older servers and by on-device Anisette.
+            public static let macServers           = ["https://mac-ani.jkcoxson.com", "https://new.ani.sidestore.io", "https://ani.iloader.app"]
             public static let connectivityCheckURL = URL(string: "https://www.apple.com/library/test/success.html")!
         }
 

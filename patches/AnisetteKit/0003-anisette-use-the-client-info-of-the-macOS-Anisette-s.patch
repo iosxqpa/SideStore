@@ -1,0 +1,28 @@
+From 56d14f2600c5ae29223d6b0f07a121492cdf5462 Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Mon, 7 Dec 2026 17:52:36 +0800
+Subject: [PATCH 3/3] anisette: use the client info of the macOS Anisette
+ servers
+
+The default client info has to match what the Mac servers report in /v3/client_info, otherwise Apple rejects the request.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Sources/Constants.swift | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Sources/Constants.swift b/Sources/Constants.swift
+index a3acb92..140394c 100644
+--- a/Sources/Constants.swift
++++ b/Sources/Constants.swift
+@@ -9,8 +9,8 @@
+ import Foundation
+ 
+ public enum AnisetteConstants {
+-    public static let defaultClientInfo     = "<MacBookPro18,3> <macOS;26.6;25F84> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
+-    public static let defaultUserAgent      = "AuthKit/1 (Macintosh; OS X 26.6) (com.apple.akd/1.0)"
++    public static let defaultClientInfo     = "<MacBookPro13,3> <Mac OS X;10.12.6;16G29> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
++    public static let defaultUserAgent      = "akd/1.0 CFNetwork/811.5.4 Darwin/16.7.0"
+     public static let defaultRoutingInfo    = "17106176"    // 0x01050500 default US routing code 
+     public static let defaultLocalUserID    = "0000000000000000000000000000000000000000000000000000000000000001"
+     public static let defaultSerialNumber   = "0"
