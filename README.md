@@ -7,7 +7,7 @@
 - 产物和官方 ipa 相比只有主程序不同，Bundle ID 还是 `com.SideStore.SideStore`，iloader 按官方 SideStore 处理（App ID、App Group、证书、配对文件都和官方流程一样）。
 - 不需要 Mac：用 [kxbuild](https://kxbuild.net) 在 Linux 上编译，不签名，由 iloader 安装时签名。
 
-English summary: [below](#english).
+2026-11-27 最初的版本在 `heartbeat` 分支。
 
 ## 为什么要心跳
 
@@ -91,7 +91,7 @@ plist/plist.h:178:9: error: 'PLIST_OPT_COERCE' from module 'libimobiledevice' is
 - bash、git、curl、unzip、zip、python3、setsid（util-linux）。
 
 ```bash
-git clone --recursive -b heartbeat https://github.com/iosxqpa/SideStore SideStore-heartbeat
+git clone --recursive -b heartbeat-latest https://github.com/iosxqpa/SideStore SideStore-heartbeat
 cd SideStore-heartbeat
 ./build.sh
 ```
@@ -154,26 +154,3 @@ installProvisioningProfile() misagent_install succeeded
 ## 许可
 
 SideStore 是 [AGPL-3.0](LICENSE)，本仓库沿用。分发编出来的 ipa 时要同时提供源码，也就是本仓库（含 `patches/`）。上游原来的说明见 [README.upstream.md](README.upstream.md)。
-
----
-
-## English
-
-This is the official SideStore nightly `0.7.0-20261027.1507+cd260851` with one functional change: it keeps a lockdown heartbeat session (`com.apple.mobile.heartbeat`) while talking to the device over the network. Without it, iOS 16 drops misagent / AFC / installation_proxy connections about 0.1 s after they open (`peer closed connection without sending TLS close_notify`, `BrokenPipe`, `ConnectionReset`), so refreshing and installing apps fail. On an iOS 16.7 device the official nightly failed to refresh itself 5 times in a row; the same build with the heartbeat succeeded. Upstream context: [SideStore#1406](https://github.com/SideStore/SideStore/pull/1406), [SideStore#1466](https://github.com/SideStore/SideStore/issues/1466).
-
-Only the main executable is built from source, with [kxbuild](https://kxbuild.net) on Linux (no Mac, unsigned). `build.sh` swaps it into the official ipa of the same commit and checks that the executable is the only file that differs; the bundle ID stays `com.SideStore.SideStore`.
-
-```bash
-git clone --recursive -b heartbeat https://github.com/iosxqpa/SideStore SideStore-heartbeat && cd SideStore-heartbeat
-./build.sh          # -> build/SideStore-heartbeat.ipa
-```
-
-Install it with [iloader](https://github.com/nab138/iloader) → **Import IPA**; everything else is the same as the official setup.
-
-- The feature is `patches/minimuxer/0001-*.patch`. The other changes only make the executable build without a Mac: the two device gateways are imported as implementation only (see below); AnisetteKit becomes a submodule whose manifest always uses the iOS Unicorn xcframework (its `#if canImport(Darwin)` checks the build host, not the target).
-- Submodules stay on their upstream commits; `build.sh` applies `patches/` to them.
-- Both backends (idevice and libimobiledevice) are linked in, as in the official build. `idevice.h` embeds an old `libplist.h`, so `IDevice` and `libimobiledevice` define `plist_write_options_t` differently. The clang in the open-source Swift toolchain (used on Windows and Linux) rejects this as soon as both modules are loaded; Apple's toolchain does not. `patches/minimuxer/0002-*.patch` changes the two gateway imports in `Sources/MinimuxerApi.swift` to `@_implementationOnly import` (`internal import` is not enough, Minimuxer is not built with library evolution). RemotePairingKit, used by the libimobiledevice backend, includes `<openssl/ssl.h>` in lower case while the framework is `OpenSSL.framework`; kxbuild 1.0.2026120609 adds a lower-case `openssl.framework` symlink by itself (1.0.2026120413 still fails with `'openssl/ssl.h' file not found`). Verified with kxbuild 1.0.2026120609.
-- `libidevice_ffi.a` and `libimobiledevice.a` share 132 C symbols, and `libem_proxy.a` and `libidevice_ffi.a` share `_rust_eh_personality`. Apple's linker only warns about such duplicates between archive members under `-dead_strip`. kxbuild's `ld64.lld` does the same from `24.0.2026120511` on; update with `kxbuild doctor` if the link fails with `duplicate symbol`.
-- The `nightly` release download is overwritten by newer nightlies. If the sha256 no longer matches, obtain the `0.7.0-20261027.1507+cd260851` ipa yourself and pass `OFFICIAL_IPA=/path/to/SideStore.ipa`.
-- Known limitations: only refreshing SideStore itself has been tested (iOS 16.7). Do not switch the backend to `libimobiledevice` in settings; the heartbeat is only in the default `idevice` backend, and the other one is untested.
-- License: AGPL-3.0, like upstream. If you distribute the ipa, provide this repository as its source.
