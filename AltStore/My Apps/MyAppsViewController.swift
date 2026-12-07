@@ -1573,15 +1573,15 @@ private extension MyAppsViewController
         }
     }
     
-    private func getPreviousBackupURL(_ installedApp: InstalledApp) -> URL
+    private func getPreviousBackupURL(_ installedApp: InstalledApp) -> URL?
     {
-        let backupURL = FileManager.default.backupDirectoryURL(for: installedApp)!
+        guard let backupURL = FileManager.default.backupDirectoryURL(for: installedApp) else { return nil }
         let backupBakURL = ImportExport.getPreviousBackupURL(backupURL)
         return backupBakURL
     }
     
     func restorePreviousBackup(for installedApp: InstalledApp){
-        let backupURL = FileManager.default.backupDirectoryURL(for: installedApp)!
+        guard let backupURL = FileManager.default.backupDirectoryURL(for: installedApp) else { return }
         let backupBakURL = ImportExport.getPreviousBackupURL(backupURL)
         
         // backupBakURL is expected to exist at this point, this needs to be ensured by caller logic
@@ -2229,8 +2229,15 @@ extension MyAppsViewController
         }
         
         // have an option to restore the n-1 backup
-        if FileManager.default.fileExists(atPath: getPreviousBackupURL(installedApp).path){
+        if let previousBackupURL = getPreviousBackupURL(installedApp), FileManager.default.fileExists(atPath: previousBackupURL.path) {
             backupSubmenuActions.append(restorePreviousBackupAction)
+        }
+        
+        // Backups live in the App Group: hide everything that needs it when there is none.
+        let isBackupAvailable = FileManager.default.appBackupsDirectory != nil
+        if !isBackupAvailable
+        {
+            backupSubmenuActions.removeAll()
         }
         
         let backupMenu = UIMenu(title: NSLocalizedString("Backup", comment: ""), image: UIImage(systemName: "archivebox"), children: backupSubmenuActions)
@@ -2287,7 +2294,10 @@ extension MyAppsViewController
             {
                 if installedApp.bundleIdentifier != StoreApp.altstoreAppID
                 {
-                    actions.append(deactivateAction)
+                    if isBackupAvailable
+                    {
+                        actions.append(deactivateAction)
+                    }
                     actions.append(deleteAppAction)
                 }
             }

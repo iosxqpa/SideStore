@@ -587,6 +587,11 @@ final class AppManager: ObservableObject, @unchecked Sendable
     func deactivate(_ installedApp: InstalledApp, presentingViewController: UIViewController?, completionHandler: @escaping (Result<InstalledApp, Error>) -> Void)
     {
         debugLog("[AppManager] deactivate() called for app: \(installedApp.bundleIdentifier)")
+        // Backups live in the App Group. Without one the app would be replaced by SideBackup and its data could be lost.
+        guard FileManager.default.appBackupsDirectory != nil else {
+            completionHandler(.failure(OperationError.invalidParameters("App Group is not available, so app data can't be backed up.")))
+            return
+        }
         let pipelineHandler = self.makePipelineHandler(presentingViewController: presentingViewController)
         let dbContext = self.getValidDbContext()
         self.pipelineRunner.performSingleOperation(.deactivate(installedApp), handler: pipelineHandler, dbContext: dbContext, completionHandler: completionHandler)
@@ -626,6 +631,11 @@ final class AppManager: ObservableObject, @unchecked Sendable
     func backup(_ installedApp: InstalledApp, presentingViewController: UIViewController?, completionHandler: @escaping (Result<InstalledApp, Error>) -> Void)
     {
         debugLog("[AppManager] backup() called for app: \(installedApp.bundleIdentifier)")
+        // Backups live in the App Group. Without one the app would be replaced by SideBackup and its data could be lost.
+        guard FileManager.default.appBackupsDirectory != nil else {
+            completionHandler(.failure(OperationError.invalidParameters("App Group is not available, so app data can't be backed up.")))
+            return
+        }
         let pipelineHandler = self.makePipelineHandler(presentingViewController: presentingViewController)
         let dbContext = self.getValidDbContext()
         self.pipelineRunner.performSingleOperation(.backup(installedApp), handler: pipelineHandler, dbContext: dbContext, completionHandler: completionHandler)
@@ -634,6 +644,11 @@ final class AppManager: ObservableObject, @unchecked Sendable
     func restore(_ installedApp: InstalledApp, presentingViewController: UIViewController?, completionHandler: @escaping (Result<InstalledApp, Error>) -> Void)
     {
         debugLog("[AppManager] restore() called for app: \(installedApp.bundleIdentifier)")
+        // Backups live in the App Group. Without one the app would be replaced by SideBackup and its data could be lost.
+        guard FileManager.default.appBackupsDirectory != nil else {
+            completionHandler(.failure(OperationError.invalidParameters("App Group is not available, so app data can't be backed up.")))
+            return
+        }
         let pipelineHandler = self.makePipelineHandler(presentingViewController: presentingViewController)
         let dbContext = self.getValidDbContext()
         self.pipelineRunner.performSingleOperation(.restore(installedApp), handler: pipelineHandler, dbContext: dbContext, completionHandler: completionHandler)

@@ -19,7 +19,9 @@ public final class MaintenanceManager {
     public static let maintenanceCounterFileName = ".maintenance_counter"
 
     private var maintenanceCounterFileURL: URL? {
-        FileManager.default.altstoreSharedDirectory?.appendingPathComponent(Self.maintenanceCounterFileName)
+        // Without an App Group the counter would never be saved and every launch would wipe the Keychain again.
+        (FileManager.default.altstoreSharedDirectory ?? FileManager.default.applicationSupportDirectory)
+            .appendingPathComponent(Self.maintenanceCounterFileName)
     }
 
     private var completedCounter: Int {
