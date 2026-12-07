@@ -110,15 +110,26 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
                 #keyPath(InstalledApp.customBundleIdentifier), target,
                 #keyPath(InstalledApp.resignedBundleIdentifier), target
             )
-            guard let installedApp = InstalledApp.first(satisfying: predicate, in: context) else {
+            // Refreshing / re-signing an installed app: use that exact record, so SideStore itself is found even when
+            // it was installed under a Bundle ID other than com.SideStore.SideStore.<TeamID>.
+            let contextApp = self.context.installedApp.flatMap { (try? context.existingObject(with: $0.objectID)) as? InstalledApp }
+            guard let installedApp = contextApp ?? InstalledApp.first(satisfying: predicate, in: context) else {
                 self.verboseLog("[FetchProvisioningProfiles] No existing InstalledApp found for target: \(target)")
                 return nil
             }
             
-            // Teams match if installedApp.team has same identifier as team (or team is nil)
-            // AND installedApp.resignedBundleIdentifier actually contains the team's identifier.
-            let teamsMatch = (installedApp.team?.identifier == team.identifier || installedApp.team == nil)
-                             && installedApp.resignedBundleIdentifier.contains(team.identifier)
+            // Teams match if installedApp.team has same identifier as team. Without a recorded team, fall back to the
+            // team in the running app's embedded profile (SideStore itself) or to the Team ID in the Bundle ID.
+            // The Bundle ID doesn't have to contain the Team ID: whatever ID the app is installed under is the one to renew.
+            let teamsMatch: Bool
+            if let installedTeam = installedApp.team {
+                teamsMatch = installedTeam.identifier == team.identifier
+            } else if installedApp.bundleIdentifier == StoreApp.altstoreAppID,
+                      let runningProfile = try? ALTProvisioningProfile(url: Bundle.Info.activeBundle.provisioningProfileURL) {
+                teamsMatch = runningProfile.teamIdentifier == team.identifier
+            } else {
+                teamsMatch = installedApp.resignedBundleIdentifier.contains(team.identifier)
+            }
             
             self.verboseLog("[FetchProvisioningProfiles] preferredBundleID check: app=\(targetAppBundle.bundleIdentifier), installedResignedID=\(installedApp.resignedBundleIdentifier), installedTeam=\(installedApp.team?.identifier ?? "nil"), targetTeam=\(team.identifier), teamsMatch=\(teamsMatch)")
 
@@ -144,7 +155,8 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
                                           parentAppBundle: ALTApplication?,
                                           team: ALTTeam) async throws -> ALTProvisioningProfile {
         let parentID: String
-        if let preferredBundleID = await self.getPreferredBundleID(for: targetAppBundle, team: team) {
+        // Always look up the main app's installed ID: an extension gets its own suffix appended below.
+        if let preferredBundleID = await self.getPreferredBundleID(for: parentAppBundle ?? targetAppBundle, team: team) {
             parentID = preferredBundleID
         } else if self.context.appendTeamID {
             parentID = "\(self.context.targetBundleIdentifier).\(team.identifier)"
