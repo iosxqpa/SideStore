@@ -67,10 +67,6 @@ echo "kxbuild: $KXBUILD_PATH ($("$KXBUILD_PATH" version 2>&1 | grep -o ' Version
 "$KXBUILD_PATH" license status >/dev/null 2>&1 \
   || die "kxbuild has no active license ('kxbuild license status'); 'kxbuild build' needs one."
 
-# kxbuild allows one build at a time per license
-others=$(ps -eo pid=,comm=,args= | awk '$2=="kxbuild" && $4=="build" {print $1}' || true)
-[ -z "$others" ] || die "another 'kxbuild build' is running (pid $(echo $others)). kxbuild runs one build at a time; wait for it to finish."
-
 if [ "$CLEAN" = 1 ]; then
   step "Removing $DERIVED_DATA and $STAGE"
   rm -rf "$DERIVED_DATA" "$STAGE"
@@ -151,7 +147,7 @@ run_build() {
   start=$(date +%s)
   setsid "$KXBUILD_PATH" build AltStore.xcodeproj -s SideStore -c Release \
     --derivedDataDir "$DERIVED_DATA" --only-use-versions-from-resolved-file --no-ipa -v \
-    -D CODE_SIGNING_ALLOWED=NO -D LLVM_LTO=NO \
+    -D CODE_SIGNING_ALLOWED=NO \
     >"$log" 2>&1 </dev/null &
   KX_PID=$!
   while kill -0 "$KX_PID" 2>/dev/null; do

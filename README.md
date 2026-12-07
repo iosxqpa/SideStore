@@ -51,11 +51,11 @@ error: "peer closed connection without sending TLS close_notify" })
 | `patches/SideSign/0001-…` | SideSign 用 `../AnisetteKit` | 用上面改过清单的那份 |
 | `build.sh`、`.gitignore` | 编译脚本 | |
 
-`build.sh` 编译时还会加上 `LLVM_LTO=NO`（kxbuild 不支持的设置）。
-
 ### libimobiledevice 后端
 
 `idevice` 和 `libimobiledevice` 两个后端都编进主程序，和官方一样。它们同时在时，非 Mac 上要过编译和链接两关。
+
+`libimobiledevice` 后端用到的 RemotePairingKit 写的是小写的 `#include <openssl/ssl.h>`，库叫 `OpenSSL.framework`。kxbuild 1.0.2026120609 会自己建一个小写的 `openssl.framework` 软链接，不用处理；1.0.2026120413 还会报 `'openssl/ssl.h' file not found`。
 
 **编译**
 
@@ -85,8 +85,9 @@ plist/plist.h:178:9: error: 'PLIST_OPT_COERCE' from module 'libimobiledevice' is
 
 需要：
 
-- [kxbuild](https://kxbuild.net)，带 `momc`、`mapc`、`intentbuilderc` 的版本，已激活授权（`kxbuild license status`）。同一个授权同时只能跑一个 `kxbuild build`。
+- [kxbuild](https://kxbuild.net)，带 `momc`、`mapc`、`intentbuilderc` 的版本，已激活授权（`kxbuild license status`）。
 - kxbuild 的 `ld64.lld` 组件要 `24.0.2026120511` 或更新，旧的用 `kxbuild doctor` 更新。链接时报 `duplicate symbol` 就是这个组件太旧。
+- 本仓库用 kxbuild 1.0.2026120609 验证过。
 - bash、git、curl、unzip、zip、python3、setsid（util-linux）。
 
 ```bash
@@ -97,7 +98,7 @@ cd SideStore-heartbeat
 
 产物是 `build/SideStore-heartbeat.ipa`。脚本按顺序做：
 
-1. 检查工具和 kxbuild 授权，有别的 `kxbuild build` 在跑就停下。
+1. 检查工具和 kxbuild 授权。
 2. 下载官方 nightly ipa，核对 sha256、版本号 `0.7.0-20261027.1507+cd260851` 和 Bundle ID。
 3. 初始化子模块，应用 `patches/`（已经应用过的跳过）。
 4. 解析 Swift 包。
@@ -171,7 +172,7 @@ Install it with [iloader](https://github.com/nab138/iloader) → **Import IPA**;
 
 - The feature is `patches/minimuxer/0001-*.patch`. The other changes only make the executable build without a Mac: the two device gateways are imported as implementation only (see below); AnisetteKit becomes a submodule whose manifest always uses the iOS Unicorn xcframework (its `#if canImport(Darwin)` checks the build host, not the target).
 - Submodules stay on their upstream commits; `build.sh` applies `patches/` to them.
-- Both backends (idevice and libimobiledevice) are linked in, as in the official build. `idevice.h` embeds an old `libplist.h`, so `IDevice` and `libimobiledevice` define `plist_write_options_t` differently. The clang in the open-source Swift toolchain (used on Windows and Linux) rejects this as soon as both modules are loaded; Apple's toolchain does not. `patches/minimuxer/0002-*.patch` changes the two gateway imports in `Sources/MinimuxerApi.swift` to `@_implementationOnly import` (`internal import` is not enough, Minimuxer is not built with library evolution).
+- Both backends (idevice and libimobiledevice) are linked in, as in the official build. `idevice.h` embeds an old `libplist.h`, so `IDevice` and `libimobiledevice` define `plist_write_options_t` differently. The clang in the open-source Swift toolchain (used on Windows and Linux) rejects this as soon as both modules are loaded; Apple's toolchain does not. `patches/minimuxer/0002-*.patch` changes the two gateway imports in `Sources/MinimuxerApi.swift` to `@_implementationOnly import` (`internal import` is not enough, Minimuxer is not built with library evolution). RemotePairingKit, used by the libimobiledevice backend, includes `<openssl/ssl.h>` in lower case while the framework is `OpenSSL.framework`; kxbuild 1.0.2026120609 adds a lower-case `openssl.framework` symlink by itself (1.0.2026120413 still fails with `'openssl/ssl.h' file not found`). Verified with kxbuild 1.0.2026120609.
 - `libidevice_ffi.a` and `libimobiledevice.a` share 132 C symbols, and `libem_proxy.a` and `libidevice_ffi.a` share `_rust_eh_personality`. Apple's linker only warns about such duplicates between archive members under `-dead_strip`. kxbuild's `ld64.lld` does the same from `24.0.2026120511` on; update with `kxbuild doctor` if the link fails with `duplicate symbol`.
 - The `nightly` release download is overwritten by newer nightlies. If the sha256 no longer matches, obtain the `0.7.0-20261027.1507+cd260851` ipa yourself and pass `OFFICIAL_IPA=/path/to/SideStore.ipa`.
 - Known limitations: only refreshing SideStore itself has been tested (iOS 16.7). Do not switch the backend to `libimobiledevice` in settings; the heartbeat is only in the default `idevice` backend, and the other one is untested.
