@@ -143,8 +143,27 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
     }
     
     private func signIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
+        do {
+            return try await self.performSignIn(appleID: appleID, password: password)
+        } catch let error as ServerError {
+            // After 2FA SideSign authenticates again with the same Anisette data, which Apple rejects with -22421
+            // once it is stale. The device is trusted by now, so one more attempt with fresh data is enough.
+            guard case .underlyingError(code: -22421, _) = error else { throw error }
+            self.debugLog("[SignInOperation] signIn: stale Anisette data (-22421), retrying with fresh data...")
+            AnisetteDataManager.shared.clearCache()
+            return try await self.performSignIn(appleID: appleID, password: password)
+        }
+    }
+
+    private func performSignIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
         self.appleIDEmailAddress = appleID
         
+        AnisetteRefresh.provider = {
+            AnisetteDataManager.shared.clearCache()
+            return try await AnisetteProvider.fetch()
+        }
+        defer { AnisetteRefresh.provider = nil }
+
         let anisetteData = try await self.getAnisetteData()
         let handler = self.signInHandler
         
