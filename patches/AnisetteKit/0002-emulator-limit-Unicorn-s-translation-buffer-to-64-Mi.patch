@@ -1,0 +1,30 @@
+From 7b15b83a82b7749a4ee275442af0b2695b2b5d8d Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Mon, 7 Dec 2026 17:52:36 +0800
+Subject: [PATCH 2/3] emulator: limit Unicorn's translation buffer to 64 MiB
+
+Unicorn asks for a 1 GiB translation buffer in one mapping. Without the increased memory limit entitlement iOS refuses it (iPhone X, 3 GB RAM) and QEMU exits the process while fetching on-device Anisette data.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Native/Loader/elf_loader_emulator.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/Native/Loader/elf_loader_emulator.cpp b/Native/Loader/elf_loader_emulator.cpp
+index 25ddd63..7cf4548 100644
+--- a/Native/Loader/elf_loader_emulator.cpp
++++ b/Native/Loader/elf_loader_emulator.cpp
+@@ -171,6 +171,13 @@ EmulatorVM::EmulatorVM()
+         abort();
+     }
+ 
++    // Unicorn's default translation buffer is 1 GiB in one mapping, which iOS can refuse (iPhone X, 3 GB RAM);
++    // QEMU then exits the process. Must be set before the engine is initialized by the first uc_mem_map.
++    err = uc_ctl_set_tcg_buffer_size(uc, (uint32_t)(64 * 1024 * 1024));
++    if (err != UC_ERR_OK) {
++        LOG_UC("[Emulator] Failed to set TCG buffer size: %u (%s)\n", err, uc_strerror(err));
++    }
++
+     uc_mem_map(uc, kHeapAddress, kHeapSize, UC_PROT_READ | UC_PROT_WRITE);
+ 
+     uc_mem_map(uc, kStackAddress, kStackSize, UC_PROT_READ | UC_PROT_WRITE);
