@@ -21,8 +21,6 @@ BASE_VERSION="0.7.0-20261027.1507+cd260851"
 BASE_BUNDLE_ID="com.SideStore.SideStore"
 DEFAULT_IPA_URL="https://github.com/SideStore/SideStore/releases/download/nightly/SideStore.ipa"
 DEFAULT_IPA_SHA256="3423b6296158713d9497cd6c0816c3214e2369abf40d772e1249d7c2096316fc"
-# Rust std symbols defined both in libem_proxy.a and libidevice_ffi.a
-WEAK_SYMBOLS=(_rust_eh_personality __RNvNtCs6Pvmk8MDi9B_3std9panicking11EMPTY_PANIC)
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 BUILD_DIR=$(realpath -m "${BUILD_DIR:-$ROOT/build}")
@@ -68,15 +66,6 @@ KXBUILD_PATH=$(command -v "$KXBUILD" || true)
 echo "kxbuild: $KXBUILD_PATH ($("$KXBUILD_PATH" version 2>&1 | grep -o ' Version=[^ ]*' | head -1 | cut -c2- || true))"
 "$KXBUILD_PATH" license status >/dev/null 2>&1 \
   || die "kxbuild has no active license ('kxbuild license status'); 'kxbuild build' needs one."
-
-# llvm-objcopy: PATH first, then the toolchain that comes with kxbuild
-OBJCOPY=$(command -v llvm-objcopy || true)
-if [ -z "$OBJCOPY" ]; then
-  kx_root=$(dirname "$(dirname "$(readlink -f "$KXBUILD_PATH")")")
-  OBJCOPY=$(find "$kx_root" -maxdepth 6 -name llvm-objcopy -type f -perm -u+x 2>/dev/null | head -1 || true)
-fi
-[ -n "$OBJCOPY" ] || die "llvm-objcopy not found (it ships with kxbuild's toolchain; or install llvm)."
-echo "llvm-objcopy: $OBJCOPY"
 
 # kxbuild allows one build at a time per license
 others=$(ps -eo pid=,comm=,args= | awk '$2=="kxbuild" && $4=="build" {print $1}' || true)
@@ -150,26 +139,6 @@ OUTDIR=${OUTDIR%/SourcePackages}
 [ -d "$OUTDIR/SourcePackages/artifacts" ] || die "cannot find the resolved packages in $resolve_log"
 echo "build output: $OUTDIR"
 
-# libem_proxy.a and libidevice_ffi.a both define two Rust std symbols; make
-# em_proxy's copies weak so ld64.lld accepts them. Re-done whenever the
-# artifact is extracted again (the stamp holds the hash of the patched file).
-weaken_em_proxy() {
-  local a stamp n=0
-  while IFS= read -r a; do
-    n=$((n+1)); stamp="$a.heartbeat-weak"
-    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$(sha256 "$a")" ]; then
-      echo "up to date $a"; continue
-    fi
-    chmod u+w "$a" "$(dirname "$a")"
-    local args=(); for s in "${WEAK_SYMBOLS[@]}"; do args+=(--weaken-symbol="$s"); done
-    "$OBJCOPY" "${args[@]}" "$a"
-    sha256 "$a" >"$stamp"
-    echo "weakened   $a"
-  done < <(find "$OUTDIR/SourcePackages/artifacts" -path '*ios-arm64/*' -name 'libem_proxy*.a')
-  [ "$n" -gt 0 ] || die "libem_proxy.a not found under $OUTDIR/SourcePackages/artifacts"
-}
-weaken_em_proxy
-
 # ---------------------------------------------------------------- 4. build
 EXE="$OUTDIR/$APP_EXE_REL"
 KX_PID=
@@ -183,7 +152,6 @@ run_build() {
   setsid "$KXBUILD_PATH" build AltStore.xcodeproj -s SideStore -c Release \
     --derivedDataDir "$DERIVED_DATA" --only-use-versions-from-resolved-file --no-ipa -v \
     -D CODE_SIGNING_ALLOWED=NO -D LLVM_LTO=NO \
-    -D LD_WARN_DUPLICATE_LIBRARIES=NO -D LD_WARN_UNUSED_DYLIBS=NO \
     >"$log" 2>&1 </dev/null &
   KX_PID=$!
   while kill -0 "$KX_PID" 2>/dev/null; do
@@ -216,14 +184,12 @@ stamp=$(date +%Y%m%d-%H%M%S)
 log="$LOGS/build-$stamp.log"
 echo "log: $log"
 rc=0; run_build "$log" || rc=$?
-if [ ! -f "$EXE" ] && grep -q 'duplicate symbol: _rust_eh_personality' "$log"; then
-  echo "libem_proxy.a was extracted again during the build; weakening and building once more"
-  weaken_em_proxy
-  log="$LOGS/build-$stamp-2.log"; echo "log: $log"
-  rc=0; run_build "$log" || rc=$?
-fi
 if [ ! -f "$EXE" ]; then
   grep -E 'error:|ERROR' "$log" | tail -20 >&2 || true
+  if grep -q 'duplicate symbol: ' "$log"; then
+    die "the linker of this kxbuild is too old for this build (duplicate symbols), see $log
+Run 'kxbuild doctor' to update kxbuild's components (ld64.lld 24.0.2026120511 or later), then run again."
+  fi
   die "the main executable was not built (kxbuild exit $rc), see $log"
 fi
 if [ "$rc" != 0 ]; then

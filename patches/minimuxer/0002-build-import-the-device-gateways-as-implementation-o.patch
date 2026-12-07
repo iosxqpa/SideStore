@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iosxqpa <xqpali@gmail.com>
+Date: Sat, 5 Dec 2026 12:00:00 +0800
+Subject: [PATCH 2/2] build: import the device gateways as implementation only
+
+idevice.h embeds an old copy of libplist.h, so the C modules IDevice
+and libimobiledevice define plist_write_options_t differently. With
+plain imports both modules are loaded when SideStore is compiled, and
+the clang of the open-source Swift toolchain rejects the mismatch.
+Minimuxer only uses the gateways internally, so keep them out of its
+interface.
+---
+ Sources/MinimuxerApi.swift | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Sources/MinimuxerApi.swift b/Sources/MinimuxerApi.swift
+index 419b667..7b9ebb5 100644
+--- a/Sources/MinimuxerApi.swift
++++ b/Sources/MinimuxerApi.swift
+@@ -11,8 +11,8 @@ import Combine
+ import Network
+ public import MinimuxerCommon
+ public import DeviceGatewayAPI
+-import IdeviceGateway
+-import LibimobiledeviceGateway
++@_implementationOnly import IdeviceGateway
++@_implementationOnly import LibimobiledeviceGateway
+ 
+ public enum MinimuxerComponent: String {
+     case heartbeat
